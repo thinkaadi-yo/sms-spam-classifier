@@ -100,7 +100,7 @@ export default function Home() {
     }
   }
 
-  function useExample(text: string) {
+  function handleExample(text: string) {
     setMessage(text);
     setResult(null);
     setError("");
@@ -237,7 +237,7 @@ export default function Home() {
                     <button
                       key={example.label}
                       className="example-button"
-                      onClick={() => useExample(example.message)}
+                      onClick={() => handleExample(example.message)}
                       type="button"
                     >
                       <Icon name="spark" size={14} /> {example.label}
