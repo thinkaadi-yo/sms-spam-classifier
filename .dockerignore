@@ -1,0 +1,55 @@
+# Git
+.git
+.github
+
+# Development environment
+.devcontainer
+.vscode
+.idea
+
+# Python
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Node.js
+node_modules
+**/node_modules
+.next
+**/.next
+
+# Local environment files and secrets
+.env
+.env.*
+
+# Data and experimentation
+data
+notebooks
+reports
+*.ipynb
+
+# Frontend is built separately
+frontend
+
+# Tests are not required in the runtime image
+api/tests
+
+# Temporary and OS files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Documentation
+README.md
+
+# AWS CLI installer
+/aws/
+/awscliv2.zip

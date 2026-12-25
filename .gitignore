@@ -42,3 +42,7 @@ data/raw/*
 # Temporary files
 *.log
 *.tmp
+
+# AWS CLI installer files
+/aws/
+/awscliv2.zip
