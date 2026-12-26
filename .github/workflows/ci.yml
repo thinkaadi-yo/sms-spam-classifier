@@ -1,3 +1,4 @@
+
 name: SMS Spam Classifier CI
 
 on:
@@ -11,6 +12,12 @@ on:
 
   workflow_dispatch:
     inputs:
+      publish_images:
+        description: "Build and push Docker images to Amazon ECR"
+        required: true
+        type: boolean
+        default: false
+
       deploy:
         description: "Deploy to AWS ECS (starts billable Fargate tasks)"
         required: true
@@ -93,38 +100,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Debug GitHub OIDC claims
-        shell: bash
-        run: |
-          python - <<'PY'
-          import os
-          import json
-          import base64
-          import urllib.request
-
-          url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
-          token = os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
-
-          separator = "&" if "?" in url else "?"
-          url += separator + "audience=sts.amazonaws.com"
-
-          request = urllib.request.Request(
-              url,
-              headers={"Authorization": f"Bearer {token}"}
-          )
-
-          with urllib.request.urlopen(request) as response:
-              jwt = json.loads(response.read())["value"]
-
-          payload = jwt.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-
-          claims = json.loads(base64.urlsafe_b64decode(payload))
-
-          for key in ["iss", "aud", "sub", "repository", "ref"]:
-              print(f"{key}: {claims.get(key)}")
-          PY
-
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -133,3 +108,61 @@ jobs:
 
       - name: Verify AWS identity
         run: aws sts get-caller-identity
+
+  publish-images:
+    name: Build and Push Docker Images to ECR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - backend-tests
+      - frontend-checks
+      - aws-auth-check
+
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_images
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::440029898673:role/GitHubActions-ECS-DeployRole
+          aws-region: ap-south-1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./api/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/sms-spam-api:latest
+            ${{ steps.login-ecr.outputs.registry }}/sms-spam-api:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/sms-spam-frontend:latest
+            ${{ steps.login-ecr.outputs.registry }}/sms-spam-frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
