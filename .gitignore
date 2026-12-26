@@ -46,3 +46,7 @@ data/raw/*
 # AWS CLI installer files
 /aws/
 /awscliv2.zip
+
+
+# Backup files
+*.bak

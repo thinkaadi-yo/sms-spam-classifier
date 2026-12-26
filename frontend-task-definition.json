@@ -10,7 +10,7 @@
   "containerDefinitions": [
     {
       "name": "spam-frontend",
-      "image": "440029898673.dkr.ecr.ap-south-1.amazonaws.com/sms-spam-frontend:1.0.0",
+      "image": "440029898673.dkr.ecr.ap-south-1.amazonaws.com/sms-spam-frontend:a59913183dc2afd29db90d33e22499c724730239",
       "essential": true,
       "portMappings": [
         {
